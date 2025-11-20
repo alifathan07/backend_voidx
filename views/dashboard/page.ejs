@@ -1,0 +1,335 @@
+<% var currentPageId = page.id; %>
+<%- include('../layouts/sidebar.ejs') %>
+<body class="bg-[#0b0b0b] text-gray-100 font-inter min-h-screen flex">
+<main class="flex-1 p-8 space-y-10">
+  <% const sectionCount = page.sections?.length || 0; %>
+  <% const pageSlug = page.slug || page.title?.toLowerCase().replace(/\s+/g, '-') || 'page'; %>
+  <% const isEventsPage = page.title?.toLowerCase().includes('event'); %>
+
+  <header class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+    <div class="space-y-3">
+      <div class="flex items-center gap-3">
+        <h1 class="text-3xl font-bold">Editing “<%= page.title %>”</h1>
+        <span class="px-2 py-1 text-xs uppercase tracking-widest bg-gray-800 border border-gray-700 rounded">
+          /<%= pageSlug %>
+        </span>
+      </div>
+      <p class="text-sm text-gray-400 max-w-2xl">
+        Update the sections below to control what visitors see. Use the quick forms here to add new blocks,
+        or open the detailed editor when you need to tweak copy, buttons, or media.
+      </p>
+      <div class="text-xs text-gray-500 uppercase tracking-widest">
+        <%= sectionCount %> section<%= sectionCount === 1 ? '' : 's' %> · Last updated <%= new Date(page.updatedAt).toLocaleString() %>
+      </div>
+    </div>
+
+    <form action="/dashboard/pages/<%= page.id %>/update" method="POST" class="bg-black/60 border border-gray-800 rounded-lg p-4 w-full lg:w-96 space-y-3">
+      <h2 class="text-sm font-semibold text-gray-200 uppercase tracking-wide">Rename page</h2>
+      <label class="text-xs text-gray-400 uppercase">Page title</label>
+      <input
+        type="text"
+        name="title"
+        value="<%= page.title %>"
+        class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+        required
+      />
+      <p class="text-xs text-gray-500">Saving updates the public navigation immediately.</p>
+      <button type="submit" class="w-full bg-red-600 hover:bg-red-500 px-4 py-2 rounded text-sm font-semibold">
+        Save title
+      </button>
+    </form>
+  </header>
+
+  <section class="bg-black/50 border border-gray-800 rounded-lg p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-gray-100">Editor tips</h2>
+    <ul class="list-disc list-inside text-sm text-gray-400 space-y-1">
+      <li>Sections render in the same order as they appear below.</li>
+      <li>“Hero” is perfect for headlines & buttons, “Text” for stories, “Gallery” for visuals, “Events” for shows.</li>
+      <li>Click “Edit content” on any section card to upload images, manage galleries, or toggle highlights.</li>
+    </ul>
+  </section>
+
+  <section class="space-y-6">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-semibold text-gray-100">Existing sections</h2>
+      <span class="text-xs uppercase tracking-widest text-gray-500">
+        <%= sectionCount %> total
+      </span>
+    </div>
+
+    <% if (sectionCount === 0) { %>
+      <div class="bg-black/50 border border-dashed border-gray-700 rounded-lg p-10 text-center space-y-3">
+        <h3 class="text-lg font-semibold text-gray-200">No sections yet</h3>
+        <p class="text-sm text-gray-400">
+          Add your first hero, text block, gallery, or event section using the forms below.
+        </p>
+      </div>
+    <% } else { %>
+      <div class="space-y-4">
+        <% page.sections.forEach(section => { %>
+          <% 
+            const rawContent = section.content;
+            let summary = 'No content yet.';
+            if (typeof rawContent === 'string' && rawContent.trim().length) {
+              summary = rawContent.trim();
+            } else if (rawContent && typeof rawContent === 'object') {
+              if (rawContent.text) summary = rawContent.text;
+              else if (rawContent.description) summary = rawContent.description;
+              else if (rawContent.subtitle) summary = rawContent.subtitle;
+              else if (Array.isArray(rawContent.images)) {
+                const imageCount = rawContent.images.length;
+                summary = `${imageCount} image${imageCount === 1 ? '' : 's'} in gallery`;
+              }
+            }
+            const displaySummary = summary.length > 220 ? summary.slice(0, 220) + '…' : summary;
+            const galleryImages = Array.isArray(section.content?.images) ? section.content.images : [];
+          %>
+
+          <article class="bg-black/60 border border-gray-800 rounded-lg p-6 space-y-4">
+            <header class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <div class="space-y-1">
+                <h3 class="text-xl font-semibold text-white"><%= section.title || 'Untitled section' %></h3>
+                <div class="flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-gray-400">
+                  <span class="px-2 py-1 bg-gray-800 border border-gray-700 rounded">
+                    <%= section.type %>
+                  </span>
+                  <% if (section.isNew) { %>
+                    <span class="px-2 py-1 bg-green-700/60 border border-green-600 text-green-200 rounded">Highlighted</span>
+                  <% } %>
+                  <% if (section.date) { %>
+                    <span>📅 <%= section.date %></span>
+                  <% } %>
+                  <% if (section.time) { %>
+                    <span>🕑 <%= section.time %></span>
+                  <% } %>
+                  <% if (section.location) { %>
+                    <span>📍 <%= section.location %></span>
+                  <% } %>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+               <a href="/dashboard/sections/edit/<%= section.id %>">Edit</a>
+                <form 
+                  action="/dashboard/sections/<%= section.id %>/delete"
+                  method="POST"
+                  class="inline-flex"
+                  onsubmit="return confirm('Delete this section? This cannot be undone.')"
+                >
+                  <button
+                    type="submit"
+                    class="bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded text-sm text-gray-200"
+                  >
+                    🗑️ Remove
+                  </button>
+                </form>
+              </div>
+            </header>
+
+            <div class="grid gap-6 md:grid-cols-[2fr,1fr]">
+              <div class="space-y-3">
+                <p class="text-sm text-gray-300 leading-relaxed"><%= displaySummary %></p>
+                <% if (section.buttonText) { %>
+                  <div class="text-xs text-gray-400 bg-gray-900/70 border border-gray-800 rounded p-3 space-y-1">
+                    <p class="uppercase tracking-widest">Button</p>
+                    <p class="text-gray-200"><%= section.buttonText %></p>
+                    <p class="text-gray-500">Link: <%= section.buttonLink || 'Not set' %></p>
+                  </div>
+                <% } %>
+                <% if (section.quote) { %>
+                  <blockquote class="border-l-4 border-gray-700 pl-4 italic text-gray-300">
+                    “<%= section.quote %>”
+                    <% if (section.author) { %>
+                      <footer class="text-xs text-gray-500 mt-2">— <%= section.author %></footer>
+                    <% } %>
+                  </blockquote>
+                <% } %>
+              </div>
+
+              <div class="space-y-3">
+                <% if (section.image) { %>
+                  <figure class="relative border border-gray-800 rounded-lg overflow-hidden">
+                    <img
+                      src="<%= section.image %>"
+                      alt="<%= section.title || section.type %>"
+                      class="w-full h-44 object-cover"
+                      onerror="this.src='https://via.placeholder.com/400x280?text=Image+missing';"
+                    />
+                    <figcaption class="text-xs text-gray-500 px-3 py-2 bg-black/70">
+                      Featured image — replace from the section editor.
+                    </figcaption>
+                  </figure>
+                <% } else if (section.type === 'gallery') { %>
+                  <div class="text-sm text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-4">
+                    <p class="font-semibold text-gray-200 mb-1">Gallery images</p>
+                    <p>
+                      <%= galleryImages.length %> image<%= galleryImages.length === 1 ? '' : 's' %>.
+                      Upload and reorder from “Edit content”.
+                    </p>
+                  </div>
+                <% } else { %>
+                  <div class="h-full border border-dashed border-gray-700 rounded-lg flex items-center justify-center text-sm text-gray-500">
+                    No image assigned yet.
+                  </div>
+                <% } %>
+
+                <div class="text-xs text-gray-500 uppercase tracking-widest">
+                  Created <%= new Date(section.createdAt).toLocaleDateString() %> · Updated <%= new Date(section.updatedAt).toLocaleDateString() %>
+                </div>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="grid gap-6 lg:grid-cols-2">
+    <form
+      action="/dashboard/pages/<%= page.id %>/section"
+      method="POST"
+      class="bg-black/60 border border-gray-800 rounded-lg p-6 space-y-4"
+    >
+      <h2 class="text-lg font-semibold text-gray-100">Add a new section</h2>
+      <p class="text-sm text-gray-400">
+        Pick a section type, give it a title, and add optional copy. You can fine‑tune everything afterwards inside the detailed editor.
+      </p>
+
+      <div class="space-y-2">
+        <label class="text-xs uppercase tracking-widest text-gray-400">Section title</label>
+        <input
+          type="text"
+          name="title"
+          placeholder="e.g. Upcoming Ritual"
+          class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+          required
+        />
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-xs uppercase tracking-widest text-gray-400">Section type</label>
+        <select
+          name="type"
+          class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+          required
+        >
+          <option value="hero">Hero</option>
+          <option value="text">Text</option>
+          <option value="events">Events</option>
+          <option value="gallery">Gallery</option>
+          <option value="music">Music / Media</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-xs uppercase tracking-widest text-gray-400">Intro text (optional)</label>
+        <textarea
+          name="content"
+          rows="4"
+          placeholder="Short description shown on the page."
+          class="w-full p-3 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+        ></textarea>
+      </div>
+
+      <button type="submit" class="w-full bg-green-600 hover:bg-green-500 px-4 py-2 rounded text-sm font-semibold">
+        + Add section
+      </button>
+    </form>
+
+    <div class="space-y-6">
+      <% if (isEventsPage) { %>
+        <form
+          action="/dashboard/pages/<%= page.id %>/section/event"
+          method="POST"
+          class="bg-black/60 border border-gray-800 rounded-lg p-6 space-y-4"
+        >
+          <h2 class="text-lg font-semibold text-gray-100">Add an event</h2>
+          <p class="text-sm text-gray-400">
+            Events appear on the public “Events” page with date, time, and location.
+          </p>
+
+          <div class="space-y-2">
+            <label class="text-xs uppercase tracking-widest text-gray-400">Event title</label>
+            <input
+              type="text"
+              name="title"
+              placeholder="VoidX Xperience · Berlin"
+              class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+              required
+            />
+          </div>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            <div class="space-y-2">
+              <label class="text-xs uppercase tracking-widest text-gray-400">Date</label>
+              <input
+                type="date"
+                name="date"
+                class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+              />
+            </div>
+            <div class="space-y-2">
+              <label class="text-xs uppercase tracking-widest text-gray-400">Time</label>
+              <input
+                type="text"
+                name="time"
+                placeholder="23:00 – 05:00"
+                class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs uppercase tracking-widest text-gray-400">Location</label>
+            <input
+              type="text"
+              name="location"
+              placeholder="Berghain · Berlin"
+              class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+            />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs uppercase tracking-widest text-gray-400">Event description</label>
+            <textarea
+              name="content"
+              rows="4"
+              placeholder="Write a short teaser for this ritual."
+              class="w-full p-3 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+            ></textarea>
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs uppercase tracking-widest text-gray-400">Highlight</label>
+            <select
+              name="isNew"
+              class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+            >
+              <option value="true" selected>Show as “New”</option>
+              <option value="false">Mark as archived</option>
+            </select>
+          </div>
+
+          <button type="submit" class="w-full bg-green-600 hover:bg-green-500 px-4 py-2 rounded text-sm font-semibold">
+            + Add event
+          </button>
+        </form>
+      <% } %>
+
+      <div class="bg-black/60 border border-gray-800 rounded-lg p-6 space-y-3">
+        <h2 class="text-lg font-semibold text-gray-100">Need richer control?</h2>
+        <p class="text-sm text-gray-400">
+          The section editor lets you:
+        </p>
+        <ul class="list-disc list-inside text-sm text-gray-400 space-y-1">
+          <li>Upload or replace featured images and gallery photos.</li>
+          <li>Edit long-form copy with full formatting.</li>
+          <li>Toggle the “New” badge to spotlight fresh content.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

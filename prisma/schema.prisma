@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// C:\Users\21269\Desktop\salma\backend>npx prisma migrate dev --name init
+// Failed to load config file "C:\Users\21269\Desktop\salma\backend" as a TypeScript/JavaScript module. Error: PrismaConfigEnvError: Missing required environment variable: DATABASE_URL
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model users {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id        Int       @id @default(autoincrement())
+  title     String
+  slug      String    @unique
+  sections  Section[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([title])
+}
+
+model Section {
+  id        Int       @id @default(autoincrement())
+  pageId    Int
+  bigTitle  String?
+  title     String?
+  type String  // e.g. "hero", "text", "gallery"
+  isNew Boolean @default(true)
+  content   Json       // flexible content (e.g. text, image, etc.)
+  image    String?
+  date     String?
+  location  String?
+  time     String?
+  buttonText String?
+  buttonLink String?
+  quote     String?
+  author   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  page      Page       @relation(fields: [pageId], references: [id])
+  galleryImages GalleryImage[]
+}
+
+model GalleryImage {
+  id         Int      @id @default(autoincrement())
+  sectionId  Int
+  filename   String
+  url        String
+  thumbnail  String?
+  width      Int?
+  height     Int?
+  alt        String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  section    Section  @relation(fields: [sectionId], references: [id])
+  @@index([sectionId])
+}
+
+
+
+
+model Session {
+  sid       String   @id @db.VarChar(255)
+  sess      Json
+  expire    DateTime
+}

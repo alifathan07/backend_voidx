@@ -1,0 +1,20 @@
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoidX CMS Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+  <aside class="w-64 bg-black/80 border-r border-gray-800 flex flex-col p-6">
+    <h1 class="text-2xl font-bold text-red-500 mb-8">VoidX CMS</h1>
+    <nav class="space-y-2 flex-1">
+        <% pages.forEach(page => { %>
+            <a href="/dashboard/pages/<%= page.id %>" class="block px-4 py-2 rounded hover:bg-gray-800
+                 <%= (typeof currentPageId !== 'undefined' && currentPageId === page.id) ? 'bg-gray-800' : '' %>">
+                <%= page.title %>
+            </a>
+        <% }) %>
+    </nav>
+    <a href="/logout" class="text-sm text-gray-500 mt-auto hover:text-red-400">Logout</a>
+  </aside>

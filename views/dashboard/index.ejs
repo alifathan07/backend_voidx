@@ -1,0 +1,106 @@
+
+<body class="bg-[#0b0b0b] text-gray-100 font-inter min-h-screen flex">
+  <%- include('../layouts/sidebar.ejs') %>
+
+  <% const pageList = pages || []; %>
+
+  <main class="flex-1 p-8 space-y-10">
+    <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+      <div>
+        <h2 class="text-3xl font-bold">Welcome, <%= user.username %></h2>
+        <p class="text-gray-400 mt-2 max-w-xl">
+          Pick a page to update its sections. Each page represents a screen on the public website,
+          and every section is a block of content (hero, text, gallery, events, …).
+        </p>
+      </div>
+
+      <form
+        action="/dashboard/pages"
+        method="POST"
+        class="bg-black/60 border border-gray-800 rounded-lg p-4 w-full md:w-80 space-y-3"
+      >
+        <h3 class="text-sm font-semibold text-gray-200 uppercase tracking-wide">Create a new page</h3>
+        <label class="text-xs text-gray-400 uppercase">Page title</label>
+        <input
+          type="text"
+          name="title"
+          placeholder="e.g. Press Kit"
+          class="w-full p-2 rounded bg-black/40 border border-gray-700 focus:outline-none focus:border-red-500"
+          required
+        />
+        <p class="text-xs text-gray-500">
+          We will generate a slug automatically. You can tweak the title later.
+        </p>
+        <button type="submit" class="w-full bg-red-600 hover:bg-red-500 px-4 py-2 rounded text-sm font-semibold">
+          + Create Page
+        </button>
+      </form>
+    </header>
+
+    <section class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-semibold">Your pages</h3>
+        <span class="text-xs uppercase tracking-widest text-gray-500">
+          <%= pageList.length %> total
+        </span>
+      </div>
+
+      <% if (pageList.length === 0) { %>
+        <div class="bg-black/50 border border-gray-800 rounded-lg p-10 text-center space-y-3">
+          <h4 class="text-lg font-semibold text-gray-200">No pages yet</h4>
+          <p class="text-sm text-gray-400">
+            Use the form above to create your first page. Once created, you’ll be able to add sections
+            such as hero headlines, galleries, or events.
+          </p>
+        </div>
+      <% } else { %>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <% pageList.forEach(p => { %>
+            <% const sectionTotal = (p._count && typeof p._count.sections === 'number') ? p._count.sections : (Array.isArray(p.sections) ? p.sections.length : 0); %>
+            <% const pageSlug = p.slug || '(not set)'; %>
+            <article class="bg-black/60 border border-gray-800 rounded-lg p-6 space-y-4">
+              <div class="space-y-1">
+                <h4 class="text-xl font-semibold text-white"><%= p.title %></h4>
+                <p class="text-xs uppercase tracking-widest text-gray-500">
+                  Slug: <span class="text-gray-300"><%= pageSlug %></span>
+                </p>
+              </div>
+
+              <div class="flex items-center justify-between text-sm text-gray-400">
+                <span><%= sectionTotal %> section<%= sectionTotal === 1 ? '' : 's' %></span>
+                <span>Updated <%= new Date(p.updatedAt).toLocaleDateString() %></span>
+              </div>
+
+              <div class="space-y-2 text-xs text-gray-500 leading-relaxed">
+                <p>Keep your sections short and visual. Each change is visible on the public site right after saving.</p>
+              </div>
+
+              <a
+                href="/dashboard/pages/<%= p.id %>"
+                class="inline-flex items-center justify-center w-full bg-red-600 hover:bg-red-500 px-4 py-2 rounded text-sm font-semibold"
+              >
+                Manage content
+              </a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="grid gap-4 md:grid-cols-3">
+      <div class="bg-black/60 border border-gray-800 rounded-lg p-5">
+        <h4 class="text-sm font-semibold text-gray-200 uppercase tracking-wide mb-2">Tip 1</h4>
+        <p class="text-sm text-gray-400">Use “Hero” sections for bold headlines and call-to-action buttons.</p>
+      </div>
+      <div class="bg-black/60 border border-gray-800 rounded-lg p-5">
+        <h4 class="text-sm font-semibold text-gray-200 uppercase tracking-wide mb-2">Tip 2</h4>
+        <p class="text-sm text-gray-400">Add an “Events” section to list upcoming shows with date, time, and location.</p>
+      </div>
+      <div class="bg-black/60 border border-gray-800 rounded-lg p-5">
+        <h4 class="text-sm font-semibold text-gray-200 uppercase tracking-wide mb-2">Tip 3</h4>
+        <p class="text-sm text-gray-400">Gallery sections collect images; upload and reorder them from the section editor.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

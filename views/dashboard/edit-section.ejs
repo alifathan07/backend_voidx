@@ -1,0 +1,125 @@
+<%- include('../layouts/sidebar.ejs') %>
+<body class="bg-[#0b0b0b] text-gray-100 font-inter min-h-screen flex">
+<main class="flex-1 p-8">
+  <h2 class="text-2xl font-bold mb-4">Edit Section</h2>
+
+  <form action="/dashboard/sections/<%= section.id %>/update" method="POST" class="space-y-4 max-w-xl">
+    <div>
+      <label class="block text-sm mb-1">Title</label>
+      <input type="text" name="title" value="<%= section.title %>" class="w-full p-2 rounded bg-black/50 text-white" required />
+    </div>
+
+    <% if (section.type === 'events') { %>
+      <div>
+        <label class="block text-sm mb-1">Date</label>
+        <input type="date" name="date" value="<%= section.dateInput || '' %>" class="w-full p-2 rounded bg-black/50 text-white" />
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Time</label>
+        <input type="text" name="time" value="<%= section.time %>" class="w-full p-2 rounded bg-black/50 text-white" />
+      </div>
+
+      <div>
+        <label class="block text-sm mb-1">Location</label>
+        <input type="text" name="location" value="<%= section.location %>" class="w-full p-2 rounded bg-black/50 text-white" />
+      </div>
+    <% } %>
+
+    <div>
+      <label class="block text-sm mb-1"><%= section.type === 'gallery' ? 'Gallery description' : 'Content' %></label>
+      <% if (section.type === 'gallery') { %>
+        <textarea name="content" class="w-full p-2 rounded bg-black/50 text-white"><%= (section.content && section.content.description) || '' %></textarea>
+      <% } else { %>
+        <textarea name="content" class="w-full p-2 rounded bg-black/50 text-white"><%= section.content || '' %></textarea>
+      <% } %>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <label class="text-sm">Is New</label>
+      <select name="isNew" class="p-2 rounded bg-black/50 text-white">
+        <option value="true" <%= section.isNew ? 'selected' : '' %>>true</option>
+        <option value="false" <%= !section.isNew ? 'selected' : '' %>>false</option>
+      </select>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="submit" class="bg-green-600 px-4 py-2 rounded">Save</button>
+    </div>
+  </form>
+
+  <!-- Image Upload Form -->
+  <div class="mt-8">
+    <h3 class="text-xl font-bold mb-4">Upload Image</h3>
+    <form action="/dashboard/sections/<%= section.id %>/upload" method="POST" enctype="multipart/form-data" class="space-y-4">
+      <div>
+        <label class="block text-sm mb-1">Select Image</label>
+        <input type="file" name="image" accept="image/*" class="w-full p-2 rounded bg-black/50 text-white" required />
+      </div>
+      <button type="submit" class="bg-blue-600 px-4 py-2 rounded">Upload Image</button>
+    </form>
+    
+    <% if (section.image) { %>
+      <div class="mt-4 border border-gray-800 p-4 rounded-lg">
+        <p class="text-sm mb-2 font-semibold">Featured Image:</p>
+        <div class="relative">
+          <img 
+            src="<%= section.image %>" 
+            alt="Section image" 
+            class="max-w-md rounded shadow-lg" 
+            onerror="this.src='https://via.placeholder.com/400x300?text=Image+Not+Found'"
+          />
+          <p class="mt-2 text-xs text-gray-400">Image URL: <%= section.image %></p>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (section.type === 'gallery') { %>
+      <div class="mt-8 border border-gray-800 p-4 rounded-lg">
+        <div class="flex justify-between items-center mb-4">
+          <h4 class="text-lg font-semibold">Gallery Images</h4>
+          <span class="text-sm text-gray-400">
+            <%= (section.content && Array.isArray(section.content.images) ? section.content.images.length : 0) %> images
+          </span>
+        </div>
+        
+        <% if (section.content && Array.isArray(section.content.images) && section.content.images.length > 0) { %>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <% section.content.images.forEach((img, index) => { 
+                 const url = (typeof img === 'string') ? img : img.url;
+               %>
+              <div class="relative group">
+                <img 
+                  src="<%= url %>" 
+                  alt="Gallery image <%= index + 1 %>" 
+                  class="w-full h-32 object-cover rounded-lg border border-gray-800"
+                  onerror="this.src='https://via.placeholder.com/200x200?text=Image+Not+Found'"
+                />
+                <div class="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                  <form 
+                    action="/dashboard/sections/<%= section.id %>/remove-image" 
+                    method="POST" 
+                    class="inline-block"
+                    onsubmit="return confirm('Remove this image from the gallery?')"
+                  >
+                    <input type="hidden" name="imageUrl" value="<%= url %>" />
+                    <button type="submit" class="bg-red-600 text-white px-3 py-1 rounded-md text-sm">
+                      Remove
+                    </button>
+                  </form>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } else { %>
+          <p class="text-gray-400 text-center py-8">No images in the gallery yet. Upload some images above!</p>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+
+  <form action="/dashboard/sections/<%= section.id %>/delete" method="POST" class="mt-4">
+    <button type="submit" class="bg-red-600 px-4 py-2 rounded">Delete Section</button>
+  </form>
+</main>
+</body>
